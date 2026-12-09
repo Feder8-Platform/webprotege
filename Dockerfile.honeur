@@ -1,0 +1,23 @@
+# HONEUR build of WebProtégé 5.0.0 (Feder8 fork).
+#
+# The WAR/CLI are built natively on the build machine (also on arm64), then dropped into the
+# current production image, so Tomcat/Java stay exactly as in production.
+#
+#   docker buildx build --platform linux/amd64 -f Dockerfile.honeur \
+#     -t harbor.honeur.org/honeur/webprotege:<tag> --load .
+
+ARG BASE_IMAGE=harbor.honeur.org/honeur/webprotege@sha256:de2ab36001e2430074adbf42acabe6d80ed59450347920f9e4dd8314aed513b0
+
+FROM --platform=$BUILDPLATFORM maven:3.8-eclipse-temurin-11 AS build
+COPY . /webprotege
+WORKDIR /webprotege
+ENV MAVEN_OPTS="-Xmx6g"
+# Tests need a running MongoDB; they are skipped here
+RUN mvn -B clean package -DskipTests \
+ && mkdir /webapp && cd /webapp \
+ && jar xf /webprotege/webprotege-server/target/webprotege-server-5.0.0-SNAPSHOT.war
+
+FROM ${BASE_IMAGE}
+COPY --from=build /webprotege/webprotege-cli/target/webprotege-cli-5.0.0-SNAPSHOT.jar /webprotege-cli.jar
+RUN rm -rf /usr/local/tomcat/webapps/webprotege/*
+COPY --from=build /webapp/ /usr/local/tomcat/webapps/webprotege/
