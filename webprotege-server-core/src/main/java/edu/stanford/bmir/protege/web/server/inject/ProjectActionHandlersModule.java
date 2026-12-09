@@ -707,6 +707,7 @@ public class ProjectActionHandlersModule {
     public ProjectActionHandler provideResetPerspectivesActionHandler(ResetPerspectivesActionHandler handler) {
         return handler;
     }
+    @Provides @IntoSet
     public ProjectActionHandler providesExistingOntologyMergeAddActionHandler(ExistingOntologyMergeAddActionHandler handler){
         return handler;
     }
